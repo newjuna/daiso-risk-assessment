@@ -1,0 +1,11 @@
+// Firebase 프로젝트 연결값 (공개용 값 · 보안은 Firestore 보안 규칙이 담당)
+window.FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDikleN1mDACQeT9xoSu-7UZIWadAt6FUQ",
+  authDomain: "daiso-safety-ra.firebaseapp.com",
+  projectId: "daiso-safety-ra",
+  storageBucket: "daiso-safety-ra.firebasestorage.app",
+  messagingSenderId: "902740764026",
+  appId: "1:902740764026:web:c183b71a52517ecf5422c3"
+};
+// 사진 저장용 중계 Apps Script 주소 (사진 기능을 만들 때 채움)
+window.APP_CONFIG = { VERSION: 'R1.0', APPS_SCRIPT_URL: '' };
