@@ -121,6 +121,8 @@ textarea.inp[hidden] { display: none; }
 .dday.over { background: var(--red); color: #fff; }
 .tag.red { background: var(--red-hl); color: var(--red); }
 .link.out { display: block; margin: 22px auto 0; }
+.okbox { margin-top: 14px; border: 1.5px solid var(--ink); background: var(--bg); border-radius: 12px; padding: 12px 14px; font-size: 13.5px; line-height: 1.7; color: #333; }
+.okbox b { color: var(--ink); }
 
 .grid.info b { font-size: 15px; }
 .nums { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
