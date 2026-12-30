@@ -160,6 +160,7 @@ window.MgrApp = function (RA) {
 
   /* ---------- 매장 메뉴 (R1.3) ---------- */
   var Eval = window.EvalApp ? window.EvalApp(RA) : null;
+  var Meet = window.MeetApp ? window.MeetApp(RA) : null;
   function evalTag(s) {
     if (!s._site || !Eval) return '<span class="tag">위험성평가 · 사업장 정보 먼저</span>';
     var m = Eval.summary(s._site, s._eval);
@@ -176,8 +177,14 @@ window.MgrApp = function (RA) {
       '<button class="card' + (st ? '' : ' main') + '" type="button" id="oSite"><b>① 사업장 정보</b><small>' + (st ? '등록됨 · 고칠 때 누르세요' : '먼저 등록해 주세요 · 근로자 수, 설비, 근무 형태') + '</small></button>' +
       '<button class="card' + (st ? ' main' : '') + '" type="button" id="oEval"' + (st && Eval ? '' : ' disabled') + '><b>② 위험성평가표</b><small>' +
       (st ? evalTag(s).replace(/<[^>]+>/g, '') : '사업장 정보를 등록하면 열립니다') + '</small></button>' +
-      '</div>';
+      '<button class="card" type="button" id="oMeet"' + (st && Meet ? '' : ' disabled') + '><b>③ 근로자 참여</b><small>' +
+      (st ? '순회점검 · 회의 · 결과 공유 QR · ' + (Meet ? Meet.count(s._eval) : 0) + '/5단계 진행' : '사업장 정보를 등록하면 열립니다') + '</small></button>' +
+      '</div>' +
+      '<p class="note">진행 순서 예: 순회점검(③) → 사전회의(③) → 평가표 작성(②) → 위험성 결정 회의(③) → 개선 후 이행 확인(③) → 결과 공유(③)</p>';
     $('#oBack').onclick = renderHome;
+    if (st && Meet) $('#oMeet').onclick = function () {
+      Meet.open(s, st, function () { RA.busy(true, '불러오는 중'); loadHome().then(function () { var n = stores.filter(function (x) { return x.code === s.code; })[0]; if (n) renderStore(n); }); });
+    };
     $('#oSite').onclick = function () { renderSite(s); };
     if (st && Eval) $('#oEval').onclick = function () {
       Eval.open(s, st, function () { RA.busy(true, '불러오는 중'); loadHome(); });
