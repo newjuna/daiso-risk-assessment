@@ -120,7 +120,10 @@ window.MgrApp = function (RA) {
       stores = q.docs.map(function (d) { return d.data(); }).sort(function (a, b) { return a.name.localeCompare(b.name, 'ko'); });
       if (!stores.length) throw new Error('none');
       return Promise.all(stores.map(function (s) {
-        return db.collection('sites').doc(s.code).get().then(function (d) { s._site = d.exists ? d.data() : null; }).catch(function () { s._site = null; });
+        return Promise.all([
+          db.collection('sites').doc(s.code).get().then(function (d) { s._site = d.exists ? d.data() : null; }).catch(function () { s._site = null; }),
+          db.collection('evals').doc(s.code + '-first').get().then(function (d) { s._eval = d.exists ? d.data() : null; }).catch(function () { s._eval = null; })
+        ]);
       }));
     }).then(function () { RA.busy(false); renderHome(); })
       .catch(function () { RA.busy(false); logout('매장 점장 정보가 바뀌었습니다. 다시 로그인해 주세요.'); });
@@ -137,21 +140,48 @@ window.MgrApp = function (RA) {
     var name = stores[0].mgr || '';
     RA.view.innerHTML =
       '<h1>' + esc(name) + ' 점장님,<br>' + (stores.length > 1 ? '<em>' + stores.length + '개 매장</em>을 맡고 계세요' : '<em>안녕하세요</em>') + '</h1>' +
-      (saved ? '<div class="okbox"><b>' + esc(saved) + ' 사업장 정보를 저장했습니다.</b><br>위험성평가표는 다음 버전에서 열립니다. 고칠 내용이 있으면 매장을 다시 눌러 주세요.</div>' : '') +
-      '<p class="desc">매장을 눌러 사업장 정보를 등록해 주세요.</p>' +
+      (saved ? '<div class="okbox"><b>' + esc(saved) + ' 사업장 정보를 저장했습니다.</b><br>매장을 다시 눌러 ② 위험성평가표를 진행해 주세요.</div>' : '') +
+      '<p class="desc">매장을 눌러 ① 사업장 정보 → ② 위험성평가표 순서로 진행해 주세요.</p>' +
       '<div class="slist">' + stores.map(function (s, i) {
         var dd = due(s.open), st = s._site;
         var dueTxt = dd ? '최초평가 기한 ' + dd.date + (dd.left >= 0 ? ' (D-' + dd.left + ')' : ' (' + (-dd.left) + '일 지남)') : '기존 매장 · 기한은 안전보건팀 안내';
         return '<button class="scard" type="button" data-i="' + i + '">' +
           '<div class="top"><b>' + esc(s.name) + '</b>' + (dd ? '<span class="dday' + (dd.left < 0 ? ' over' : '') + '">' + (dd.left >= 0 ? 'D-' + dd.left : '기한 지남') + '</span>' : '') + '</div>' +
           '<small>' + esc(s.type) + ' · ' + esc(s.team) + ' · ' + dueTxt + '</small>' +
-          '<div class="stat"><span class="tag' + (st ? ' dark' : ' red') + '">사업장 정보 ' + (st ? '등록 ' + fmtDate(st.updatedAt) : '미등록') + '</span><span class="tag">위험성평가 · 다음 버전</span></div>' +
+          '<div class="stat"><span class="tag' + (st ? ' dark' : ' red') + '">사업장 정보 ' + (st ? '등록 ' + fmtDate(st.updatedAt) : '미등록') + '</span>' + evalTag(s) + '</div>' +
           '</button>';
       }).join('') + '</div>' +
       '<button class="link out" type="button" id="mOut">이 기기에서 로그아웃</button>';
     saved = '';
-    Array.prototype.forEach.call(document.querySelectorAll('.scard'), function (b) { b.onclick = function () { renderSite(stores[+b.getAttribute('data-i')]); }; });
+    Array.prototype.forEach.call(document.querySelectorAll('.scard'), function (b) { b.onclick = function () { renderStore(stores[+b.getAttribute('data-i')]); }; });
     $('#mOut').onclick = function () { if (confirm('로그아웃하면 다음에 매장코드를 다시 입력해야 합니다. 로그아웃할까요?')) logout(''); };
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- 매장 메뉴 (R1.3) ---------- */
+  var Eval = window.EvalApp ? window.EvalApp(RA) : null;
+  function evalTag(s) {
+    if (!s._site || !Eval) return '<span class="tag">위험성평가 · 사업장 정보 먼저</span>';
+    var m = Eval.summary(s._site, s._eval);
+    if (!s._eval) return '<span class="tag red">위험성평가 미착수 · ' + m.total + '개 항목</span>';
+    return '<span class="tag' + (m.done === m.total ? ' dark' : ' red') + '">위험성평가 ' + m.done + '/' + m.total + (m.act ? ' · 조치 필요 ' + m.act : '') + '</span>';
+  }
+  function renderStore(s) {
+    var st = s._site;
+    RA.view.innerHTML =
+      '<button class="link back" type="button" id="oBack">‹ 내 매장</button>' +
+      '<h1>' + esc(s.name) + '</h1>' +
+      '<p class="desc">' + esc(s.type) + ' · ' + esc(s.team) + '</p>' +
+      '<div class="cards">' +
+      '<button class="card' + (st ? '' : ' main') + '" type="button" id="oSite"><b>① 사업장 정보</b><small>' + (st ? '등록됨 · 고칠 때 누르세요' : '먼저 등록해 주세요 · 근로자 수, 설비, 근무 형태') + '</small></button>' +
+      '<button class="card' + (st ? ' main' : '') + '" type="button" id="oEval"' + (st && Eval ? '' : ' disabled') + '><b>② 위험성평가표</b><small>' +
+      (st ? evalTag(s).replace(/<[^>]+>/g, '') : '사업장 정보를 등록하면 열립니다') + '</small></button>' +
+      '</div>';
+    $('#oBack').onclick = renderHome;
+    $('#oSite').onclick = function () { renderSite(s); };
+    if (st && Eval) $('#oEval').onclick = function () {
+      Eval.open(s, st, function () { RA.busy(true, '불러오는 중'); loadHome(); });
+    };
     window.scrollTo(0, 0);
   }
 
@@ -190,7 +220,7 @@ window.MgrApp = function (RA) {
       '<div class="countbar" id="fCnt"></div>' +
       '<p class="help" id="fErr"></p>' +
       '<button class="btn" id="fSave" type="button">저장하기</button>';
-    $('#sBack').onclick = renderHome;
+    $('#sBack').onclick = function () { renderStore(s); };
     function picked(name) { return Array.prototype.map.call(document.querySelectorAll('input[name="' + name + '"]:checked'), function (x) { return x.value; }); }
     function count() {
       var fl = (document.querySelector('input[name="fFloor"]:checked') || {}).value;
