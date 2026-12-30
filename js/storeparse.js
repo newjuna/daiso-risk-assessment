@@ -17,8 +17,9 @@
   var FILL_DOWN = ['team', 'type', 'part'];
   var SCOPE_TYPES = ['직영점', '유통점', '유통행사'];
   var NUM_FIELDS = ['py', 'realPy', 'wh', 'area', 'dispPy'];
+  // sid: 점장 로그인 목록용 무작위 번호 (화면에서 정함)
   var STORE_FIELDS = ['code', 'name', 'team', 'type', 'open', 'part', 'mgr', 'mgrKyeom', 'mgrVacant', 'mgrGroup',
-    'py', 'realPy', 'wh', 'area', 'dispPy', 'center'];
+    'py', 'realPy', 'wh', 'area', 'dispPy', 'center', 'sid'];
 
   function splitTSV(text) {
     var rows = [], row = [], cell = '', q = false, i = 0, n = text.length, c;
