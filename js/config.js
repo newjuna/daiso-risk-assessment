@@ -12,5 +12,5 @@ window.APP_CONFIG = {
   // 마스터 계정 (firestore.rules 의 isMaster 와 같아야 함)
   MASTER_EMAILS: ['zxcv6309@gmail.com'],
   // 사진 저장용 중계 Apps Script 주소 (사진 기능을 만들 때 채움)
-  APPS_SCRIPT_URL: ''
+  APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbwK9Zzi6u9vP3p3QN1_g0eHjLTJLPIhcYPjLt6cMdt01M3X0vhmXVP6K1SBREhB16_S/exec'
 };
