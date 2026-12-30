@@ -8,9 +8,9 @@ window.FIREBASE_CONFIG = {
   appId: "1:902740764026:web:c183b71a52517ecf5422c3"
 };
 window.APP_CONFIG = {
-  VERSION: 'R1.3',
+  VERSION: 'R1.4',
   // 마스터 계정 (firestore.rules 의 isMaster 와 같아야 함)
   MASTER_EMAILS: ['zxcv6309@gmail.com'],
-  // 사진 저장용 중계 Apps Script 주소 (사진 기능을 만들 때 채움)
+  // 사진 저장용 중계 Apps Script 주소 (02_AppsScript_중계/Relay.gs · "위험성평가 사진 중계")
   APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbwK9Zzi6u9vP3p3QN1_g0eHjLTJLPIhcYPjLt6cMdt01M3X0vhmXVP6K1SBREhB16_S/exec'
 };
