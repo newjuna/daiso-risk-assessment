@@ -8,7 +8,7 @@ window.FIREBASE_CONFIG = {
   appId: "1:902740764026:web:c183b71a52517ecf5422c3"
 };
 window.APP_CONFIG = {
-  VERSION: 'R1.1',
+  VERSION: 'R1.2',
   // 마스터 계정 (firestore.rules 의 isMaster 와 같아야 함)
   MASTER_EMAILS: ['zxcv6309@gmail.com'],
   // 사진 저장용 중계 Apps Script 주소 (사진 기능을 만들 때 채움)
