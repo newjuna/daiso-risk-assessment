@@ -1,0 +1,45 @@
+/* 매장 위험성평가 · 공통 디자인 (교육자료 색상·글꼴 기준) */
+:root {
+  --ink: #222222;
+  --sub: #666666;
+  --mute: #999999;
+  --line: #CFCFCF;
+  --pill: #EDEDED;
+  --bg: #F4F4F4;
+  --red: #BD2832;
+  --red-hl: #FDE2E4;
+  --ok: #3C8D5A;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: "Pretendard", "Pretendard Variable", "Malgun Gothic", sans-serif;
+  color: var(--ink);
+  background: #fff;
+  word-break: keep-all;
+  -webkit-text-size-adjust: 100%;
+}
+.wrap { max-width: 480px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
+
+.hd { display: flex; align-items: center; gap: 8px; padding: 16px 20px 12px; padding-top: calc(16px + env(safe-area-inset-top)); border-bottom: 1px solid #EEE; font-size: 13px; font-weight: 600; color: var(--sub); }
+.hd img { height: 18px; }
+.hd .bar { width: 1px; height: 12px; background: var(--line); }
+
+.cnt { padding: 28px 20px; flex: 1; }
+.cnt h1 { font-size: 28px; font-weight: 800; line-height: 1.35; }
+.cnt h1 em { font-style: normal; color: var(--red); }
+.desc { margin-top: 10px; color: var(--sub); font-size: 14px; line-height: 1.7; }
+.desc b { color: var(--ink); }
+
+.checks { margin-top: 24px; display: flex; flex-direction: column; gap: 10px; }
+.chk { display: flex; align-items: center; gap: 12px; border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.chk b { display: block; font-size: 15px; font-weight: 800; }
+.chk small { display: block; font-size: 12px; color: var(--sub); margin-top: 2px; }
+.chk .st { flex-shrink: 0; min-width: 64px; text-align: center; font-size: 12px; font-weight: 800; border-radius: 20px; padding: 4px 8px; background: var(--pill); color: var(--sub); }
+.chk.ok { border-color: var(--ink); }
+.chk.ok .st { background: var(--ink); color: #fff; }
+.chk.ng { border-color: var(--red); }
+.chk.ng .st { background: var(--red); color: #fff; }
+
+.help { display: none; margin-top: 16px; background: var(--red-hl); color: #6b1a20; border-radius: 10px; padding: 12px 14px; font-size: 13px; line-height: 1.7; }
+
+.ft { padding: 16px 20px calc(16px + env(safe-area-inset-bottom)); font-size: 11px; color: var(--mute); text-align: center; }
