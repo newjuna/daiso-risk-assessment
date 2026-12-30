@@ -52,10 +52,10 @@ window.EvalApp = function (RA) {
   }
   // 사진 줄이기: ① createImageBitmap ② 이미지 태그 ③ 못 열면 JPEG 원본 그대로(5MB 이하)
   function toJpeg(src, w, h) {
-    var max = 1280, s = Math.min(1, max / Math.max(w, h));
+    var max = 1024, s = Math.min(1, max / Math.max(w, h)); // 용량 최소화: 긴 쪽 1024px
     var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * s)); c.height = Math.max(1, Math.round(h * s));
     c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
-    return c.toDataURL('image/jpeg', 0.72);
+    return c.toDataURL('image/jpeg', 0.6); // 한 장 약 80~150KB
   }
   function viaBitmap(file) {
     if (!window.createImageBitmap) return Promise.reject(new Error('no bitmap'));
@@ -88,13 +88,13 @@ window.EvalApp = function (RA) {
     var heic = /heic|heif/.test(type) || /\.(heic|heif)$/.test(name);
     var jpeg = /jpe?g/.test(type) || /\.jpe?g$/.test(name);
     return viaBitmap(file).catch(function () { return viaImg(file); }).catch(function () {
-      if (jpeg && file.size <= 5 * 1024 * 1024) return raw(file);
+      if (jpeg && file.size <= 3 * 1024 * 1024) return raw(file);
       if (heic) throw new Error('아이폰 HEIC 형식은 열 수 없습니다. 아이폰 설정 → 카메라 → 포맷 → "높은 호환성"으로 바꾼 뒤 다시 찍어 주세요.');
       throw new Error('이 사진 형식은 열 수 없습니다 (' + (type || name.split('.').pop() || '알 수 없음') + '). 카메라로 다시 찍어 주세요.');
     });
   }
   // 사진 칸: el 안에 그림 · state[kind] = 파일 ID
-  function photoBox(el, kind, state, itemId) {
+  function photoBox(el, kind, state, it, saved) {
     function draw(src, msg) {
       el.innerHTML =
         (src ? '<img class="ph" src="' + src + '" alt="">' : (state[kind] ? '<button class="phload" type="button">저장된 사진 보기</button>' : '<div class="phempty">사진 없음</div>')) +
@@ -110,12 +110,12 @@ window.EvalApp = function (RA) {
       };
       el.querySelector('input').onchange = function (ev) {
         var f = ev.target.files && ev.target.files[0]; if (!f) return;
-        var prev = state[kind];
+        var prev = state[kind], temp = prev && prev !== saved[kind] ? prev : ''; // 저장 안 한 앞 사진만 바로 휴지통
         state[kind] = ''; state[kind + 'Busy'] = true;
         draw('', '사진 줄이는 중…');
         shrink(f).then(function (data) {
           draw(data, '올리는 중… 끝날 때까지 기다려 주세요.');
-          return callGs({ op: 'upload', code: cur.store.code, evalId: evalId(cur.store.code), itemId: itemId, kind: kind, data: data.split(',')[1] })
+          return callGs({ op: 'upload', code: cur.store.code, evalId: evalId(cur.store.code), itemId: it.id, kind: kind, no: itemNo(it), place: it.place, prev: temp, data: data.split(',')[1] })
             .then(function (r) { state[kind] = r.fileId; photoCache[r.fileId] = data; draw(data, '저장됨'); });
         }).catch(function (e) { state[kind] = prev; draw('', '<span class="red">사진을 올리지 못했습니다: ' + esc(e.message) + '</span>'); })
           .then(function () { state[kind + 'Busy'] = false; });
@@ -123,6 +123,10 @@ window.EvalApp = function (RA) {
     }
     draw(state[kind] && photoCache[state[kind]] ? photoCache[state[kind]] : '');
   }
+
+  function itemNo(it) { return it.when === 'custom' ? '추가' + it.id.slice(1) : ('0' + (+it.id.slice(1))).slice(-2); }
+  function trash(ids) { if (ids.length && GS) callGs({ op: 'trash', code: cur.store.code, fileIds: ids }).catch(function () {}); }
+  function trashUnsaved(st, old) { trash(['before', 'after'].map(function (k) { return st[k] && st[k] !== old[k] ? st[k] : ''; }).filter(Boolean)); }
 
   /* ---------- 열기 ---------- */
   function open(store, site, back) {
@@ -180,7 +184,7 @@ window.EvalApp = function (RA) {
       group('매장에서 추가한 위험', shown.filter(function (it) { return it.when === 'custom'; })) +
       (shown.length ? '' : '<p class="muted">해당하는 항목이 없습니다.</p>') +
       '<button class="btn ghost" type="button" id="eAdd">＋ 목록에 없는 위험 추가</button>' +
-      '<p class="note">근로자 참여(QR)와 제출·검토·승인은 다음 버전에서 열립니다. 지금 입력한 내용은 그대로 이어집니다.</p>';
+      '<p class="note">근로자 참여(QR)는 매장 메뉴의 ③ 근로자 참여에서 합니다. 제출·검토·승인은 다음 버전에서 열립니다.</p>';
     $('#eBack').onclick = function () { cur.back(); };
     $('#eAdd').onclick = renderAdd;
     Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) { b.onclick = function () { cur.filter = b.getAttribute('data-f'); renderList(); }; });
@@ -255,13 +259,13 @@ window.EvalApp = function (RA) {
       '<p class="help" id="iErr"></p>' +
       '<button class="btn" id="iSave" type="button">저장</button>';
 
-    $('#iBack').onclick = renderList;
+    $('#iBack').onclick = function () { trashUnsaved(st, old); renderList(); };
     if ($('#iCopy')) $('#iCopy').onclick = function () { $('#iNow').value = it.ok; };
     Array.prototype.forEach.call(document.querySelectorAll('.sug'), function (b) {
       b.onclick = function () { var t = fixes[+b.getAttribute('data-i')], ta = $('#iFix'); if (ta.value.indexOf(t) < 0) ta.value = (ta.value.trim() ? ta.value.trim() + ', ' : '') + t; };
     });
-    photoBox($('#phB'), 'before', st, it.id);
-    if ($('#phA')) photoBox($('#phA'), 'after', st, it.id);
+    photoBox($('#phB'), 'before', st, it, old);
+    if ($('#phA')) photoBox($('#phA'), 'after', st, it, old);
     Array.prototype.forEach.call(document.querySelectorAll('input[name="iR"]'), function (x) {
       x.onchange = function () {
         var act = x.value === '상' || x.value === '중';
@@ -299,6 +303,10 @@ window.EvalApp = function (RA) {
       }
       RA.busy(true, '저장하는 중');
       saveItem(it.id, rec).then(function () {
+        // 바뀌거나 빠진 예전 사진은 휴지통으로
+        var gone = ['before', 'after'].map(function (k) { return old[k] && old[k] !== (rec[k] || '') ? old[k] : ''; }).filter(Boolean);
+        ['before', 'after'].forEach(function (k) { if (st[k] && st[k] !== (rec[k] || '') && st[k] !== old[k]) gone.push(st[k]); });
+        trash(gone);
         RA.busy(false);
         if (act && !savedAct) { RA.toast('저장했습니다. 개선을 마치면 조치 후 사진을 올려 주세요.'); renderItem(it); return; }
         RA.toast('저장했습니다.'); renderList();
@@ -310,5 +318,5 @@ window.EvalApp = function (RA) {
     window.scrollTo(0, 0);
   }
 
-  return { open: open, summary: summary };
+  return { open: open, summary: summary, applicable: applicable, stat: stat };
 };
