@@ -189,6 +189,33 @@ textarea.inp[hidden] { display: none; }
 .phload { width: 100%; border: 1.5px solid var(--line); background: var(--bg); border-radius: 10px; padding: 22px 0; font-weight: 700; color: var(--sub); cursor: pointer; }
 .phbtn { cursor: pointer; text-align: center; }
 
+/* ---------- R1.4 근로자 참여 ---------- */
+.qrwrap { text-align: center; }
+.qrstore { font-size: 13px; font-weight: 700; color: var(--sub); }
+.qrh { font-size: 26px; margin: 4px 0 14px; }
+.qrbox { width: min(320px, 82vw); margin: 0 auto; border: 1.5px solid var(--ink); border-radius: 16px; padding: 10px; background: #fff; }
+.qrbox svg { display: block; width: 100%; height: auto; }
+.qrtip { font-size: 16px; font-weight: 800; margin-top: 14px; }
+.qrlive { margin-top: 10px; font-size: 15px; color: var(--sub); }
+.qrlive b { color: var(--red); font-size: 22px; }
+.qrnames { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.bigname { font-size: 22px; font-weight: 800; margin: 4px 0 12px; }
+table.agree { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 6px 0; }
+table.agree th { width: 30%; text-align: left; background: var(--bg); padding: 7px 10px; border-bottom: 1px solid #fff; }
+table.agree td { padding: 7px 10px; border-bottom: 1px solid #EEE; }
+.chip span small { font-weight: 500; }
+.optext { font-size: 15px; line-height: 1.6; margin: 4px 0 10px; }
+.seg .btn { margin-top: 0; padding: 11px; font-size: 14px; }
+.shr { border-top: 1px solid #EEE; padding: 10px 0; }
+.shr:first-of-type { border-top: 0; }
+.shr b { font-size: 14.5px; }
+.shr p { font-size: 13.5px; color: #333; margin-top: 4px; }
+.shr small { color: var(--sub); font-size: 12px; }
+.keep { list-style: none; font-size: 13.5px; line-height: 1.7; }
+.keep li { padding: 6px 0; border-top: 1px solid #EEE; }
+.keep li:first-child { border-top: 0; }
+.keep b { display: block; font-size: 12px; color: var(--sub); }
+
 .ft { padding: 16px 20px calc(16px + env(safe-area-inset-bottom)); font-size: 11px; color: var(--mute); text-align: center; }
 
 @media (max-width: 420px) { .grid { grid-template-columns: repeat(2, 1fr); } }
