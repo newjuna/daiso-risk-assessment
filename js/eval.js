@@ -50,18 +50,47 @@ window.EvalApp = function (RA) {
       return fetch(GS, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
     }).then(function (r) { return r.json(); }).then(function (j) { if (!j.ok) throw new Error(j.error || '사진 서버 오류'); return j.data; });
   }
-  function shrink(file) {
+  // 사진 줄이기: ① createImageBitmap ② 이미지 태그 ③ 못 열면 JPEG 원본 그대로(5MB 이하)
+  function toJpeg(src, w, h) {
+    var max = 1280, s = Math.min(1, max / Math.max(w, h));
+    var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * s)); c.height = Math.max(1, Math.round(h * s));
+    c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.72);
+  }
+  function viaBitmap(file) {
+    if (!window.createImageBitmap) return Promise.reject(new Error('no bitmap'));
+    return createImageBitmap(file, { imageOrientation: 'from-image' }).catch(function () { return createImageBitmap(file); })
+      .then(function (b) { var d = toJpeg(b, b.width, b.height); if (b.close) b.close(); return d; });
+  }
+  function viaImg(file) {
     return new Promise(function (res, rej) {
-      var url = URL.createObjectURL(file), img = new Image();
-      img.onload = function () {
-        var max = 1280, s = Math.min(1, max / Math.max(img.width, img.height));
-        var c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
-        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        URL.revokeObjectURL(url);
-        res(c.toDataURL('image/jpeg', 0.72));
+      var rd = new FileReader();
+      rd.onerror = function () { rej(new Error('read')); };
+      rd.onload = function () {
+        var img = new Image();
+        img.onload = function () { try { res(toJpeg(img, img.naturalWidth, img.naturalHeight)); } catch (e) { rej(e); } };
+        img.onerror = function () { rej(new Error('decode')); };
+        img.src = rd.result;
       };
-      img.onerror = function () { URL.revokeObjectURL(url); rej(new Error('사진을 읽지 못했습니다.')); };
-      img.src = url;
+      rd.readAsDataURL(file);
+    });
+  }
+  function raw(file) {
+    return new Promise(function (res, rej) {
+      var rd = new FileReader();
+      rd.onload = function () { res(rd.result.replace(/^data:[^;,]*/, 'data:image/jpeg')); };
+      rd.onerror = function () { rej(new Error('read')); };
+      rd.readAsDataURL(file);
+    });
+  }
+  function shrink(file) {
+    var type = String(file.type || '').toLowerCase(), name = String(file.name || '').toLowerCase();
+    var heic = /heic|heif/.test(type) || /\.(heic|heif)$/.test(name);
+    var jpeg = /jpe?g/.test(type) || /\.jpe?g$/.test(name);
+    return viaBitmap(file).catch(function () { return viaImg(file); }).catch(function () {
+      if (jpeg && file.size <= 5 * 1024 * 1024) return raw(file);
+      if (heic) throw new Error('아이폰 HEIC 형식은 열 수 없습니다. 아이폰 설정 → 카메라 → 포맷 → "높은 호환성"으로 바꾼 뒤 다시 찍어 주세요.');
+      throw new Error('이 사진 형식은 열 수 없습니다 (' + (type || name.split('.').pop() || '알 수 없음') + '). 카메라로 다시 찍어 주세요.');
     });
   }
   // 사진 칸: el 안에 그림 · state[kind] = 파일 ID
