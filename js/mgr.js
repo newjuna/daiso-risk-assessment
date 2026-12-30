@@ -20,7 +20,7 @@ window.MgrApp = function (RA) {
   var WORK = [['alone', '혼자 근무하는 시간이 있음'], ['outside', '외부 창고로 상품 이동 (도로 횡단 등)'], ['bank', '은행 업무 (매장 밖 이동)']];
   var COMMON = 19;
 
-  var want = false, ses = null, stores = [], pub = null, sel = null, fails = 0, lockUntil = 0;
+  var want = false, ses = null, stores = [], pub = null, sel = null, fails = 0, lockUntil = 0, saved = '';
 
   function sesRef() { return db.collection('sessions').doc(auth.currentUser.uid); }
   function fmtDate(ts) { if (!ts || !ts.toDate) return ''; var d = ts.toDate(); return (d.getMonth() + 1) + '/' + d.getDate(); }
@@ -137,6 +137,7 @@ window.MgrApp = function (RA) {
     var name = stores[0].mgr || '';
     RA.view.innerHTML =
       '<h1>' + esc(name) + ' 점장님,<br>' + (stores.length > 1 ? '<em>' + stores.length + '개 매장</em>을 맡고 계세요' : '<em>안녕하세요</em>') + '</h1>' +
+      (saved ? '<div class="okbox"><b>' + esc(saved) + ' 사업장 정보를 저장했습니다.</b><br>위험성평가표는 다음 버전에서 열립니다. 고칠 내용이 있으면 매장을 다시 눌러 주세요.</div>' : '') +
       '<p class="desc">매장을 눌러 사업장 정보를 등록해 주세요.</p>' +
       '<div class="slist">' + stores.map(function (s, i) {
         var dd = due(s.open), st = s._site;
@@ -148,6 +149,7 @@ window.MgrApp = function (RA) {
           '</button>';
       }).join('') + '</div>' +
       '<button class="link out" type="button" id="mOut">이 기기에서 로그아웃</button>';
+    saved = '';
     Array.prototype.forEach.call(document.querySelectorAll('.scard'), function (b) { b.onclick = function () { renderSite(stores[+b.getAttribute('data-i')]); }; });
     $('#mOut').onclick = function () { if (confirm('로그아웃하면 다음에 매장코드를 다시 입력해야 합니다. 로그아웃할까요?')) logout(''); };
     window.scrollTo(0, 0);
@@ -168,8 +170,9 @@ window.MgrApp = function (RA) {
       '<section class="box"><h2>기본 정보</h2><p class="muted">매장담당현황에서 자동으로 가져온 내용입니다. 틀리면 파트장에게 알려 주세요.</p>' +
       '<div class="grid info">' + row('형태', s.type) + row('팀', s.team) + row('오픈일', s.open) + row('평수', s.py != null ? s.py + '평' : '') + row('창고', s.wh != null ? s.wh + '평' : '') + row('파트장', s.part) + '</div></section>' +
       '<section class="box"><h2>근로자 현황</h2><div class="nums">' +
-      '<label>정규직<span><input id="fReg" type="number" inputmode="numeric" min="0" max="999" value="' + (st.regular != null ? st.regular : '') + '" placeholder="0"> 명</span></label>' +
-      '<label>단시간 근로자<span><input id="fPart" type="number" inputmode="numeric" min="0" max="999" value="' + (st.partTime != null ? st.partTime : '') + '" placeholder="0"> 명</span></label>' +
+      '<label>정규직<span><input id="fReg" type="number" inputmode="numeric" min="0" max="999" value="' + (st.regular != null ? st.regular : '') + '" placeholder="입력"> 명</span></label>' +
+      '<label>단시간 근로자<span><input id="fPart" type="number" inputmode="numeric" min="0" max="999" value="' + (st.partTime != null ? st.partTime : '') + '" placeholder="입력"> 명</span></label>' +
+      '</div><p class="muted">없으면 0을 입력하세요.</p><div>' +
       '</div></section>' +
       '<section class="box"><h2>매장 구조</h2><div class="seg">' +
       '<label><input type="radio" name="fFloor" value="single"' + (st.floors === 'single' ? ' checked' : '') + '><span>단층 매장</span></label>' +
@@ -185,6 +188,7 @@ window.MgrApp = function (RA) {
       '</div><textarea id="fAccT" class="inp" maxlength="300" placeholder="있으면 간단히 (예: 25년 3월 창고 랙에서 박스 떨어짐)"' + (st.accident === true ? '' : ' hidden') + '>' + esc(st.accidentText || '') + '</textarea></section>' +
       '<section class="box"><h2>작성자</h2><input id="fBy" class="inp" maxlength="20" value="' + esc(st.by || s.mgr || '') + '" placeholder="이름"></section>' +
       '<div class="countbar" id="fCnt"></div>' +
+      '<p class="help" id="fErr"></p>' +
       '<button class="btn" id="fSave" type="button">저장하기</button>';
     $('#sBack').onclick = renderHome;
     function picked(name) { return Array.prototype.map.call(document.querySelectorAll('input[name="' + name + '"]:checked'), function (x) { return x.value; }); }
@@ -201,9 +205,20 @@ window.MgrApp = function (RA) {
       var reg = parseInt($('#fReg').value, 10), pt = parseInt($('#fPart').value, 10);
       var acc = (document.querySelector('input[name="fAcc"]:checked') || {}).value === '1';
       var by = $('#fBy').value.trim();
-      if (!(reg >= 0 && reg < 1000) || !(pt >= 0 && pt < 1000)) { RA.toast('근로자 수를 입력해 주세요. (없으면 0)'); return; }
-      if (!fl) { RA.toast('단층·복층 중 하나를 골라 주세요.'); return; }
-      if (!by) { RA.toast('작성자 이름을 입력해 주세요.'); return; }
+      var miss = [];
+      if (!(reg >= 0 && reg < 1000)) miss.push(['fReg', '정규직 인원 (없으면 0)']);
+      if (!(pt >= 0 && pt < 1000)) miss.push(['fPart', '단시간 근로자 인원 (없으면 0)']);
+      if (!fl) miss.push(['', '매장 구조 (단층·복층)']);
+      if (!by) miss.push(['fBy', '작성자 이름']);
+      var err = $('#fErr');
+      if (miss.length) {
+        err.innerHTML = '<b>아래 항목을 입력해 주세요.</b><br>· ' + miss.map(function (m) { return m[1]; }).join('<br>· ');
+        err.classList.add('show');
+        var first = miss[0][0] ? $('#' + miss[0][0]) : document.querySelector('input[name="fFloor"]');
+        if (first) { first.closest('.box').scrollIntoView({ behavior: 'smooth', block: 'center' }); if (miss[0][0]) setTimeout(function () { first.focus(); }, 400); }
+        return;
+      }
+      err.classList.remove('show');
       var data = {
         code: s.code, regular: reg, partTime: pt, floors: fl, equip: picked('fEq'), work: picked('fWk'),
         accident: acc, accidentText: acc ? $('#fAccT').value.trim().slice(0, 300) : '', by: by.slice(0, 20),
@@ -211,9 +226,13 @@ window.MgrApp = function (RA) {
       };
       RA.busy(true, '저장하는 중');
       db.collection('sites').doc(s.code).set(data).then(function () {
-        RA.toast('저장했습니다.');
+        saved = s.name;
         return loadHome();
-      }).catch(function (e) { RA.busy(false); RA.toast('저장 오류: ' + (e.code || e)); });
+      }).catch(function (e) {
+        RA.busy(false);
+        err.innerHTML = '<b>저장하지 못했습니다.</b><br>인터넷 연결을 확인하고 다시 눌러 주세요. (' + esc(e.code || e) + ')';
+        err.classList.add('show');
+      });
     };
     window.scrollTo(0, 0);
   }
