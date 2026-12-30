@@ -146,6 +146,49 @@ textarea.inp[hidden] { display: none; }
 .countbar b { color: #FF8A8F; font-size: 16px; }
 .countbar small { font-size: 12px; color: #ccc; }
 
+/* ---------- R1.3 위험성평가표 ---------- */
+.red { color: var(--red); }
+.prog { margin: 16px 0 4px; }
+.prog .bar { height: 8px; background: var(--pill); border-radius: 4px; overflow: hidden; }
+.prog .bar i { display: block; height: 100%; background: var(--red); border-radius: 4px; }
+.prog p { font-size: 13px; color: var(--sub); margin-top: 6px; }
+.prog p b { color: var(--ink); }
+.prog p b.red { color: var(--red); }
+.tabs { flex-wrap: wrap; }
+.gh { font-size: 14px; font-weight: 800; margin: 18px 0 8px; }
+.gh small { color: var(--mute); font-weight: 700; }
+.irow { width: 100%; display: flex; gap: 12px; align-items: flex-start; text-align: left; border: 1px solid #E3E3E3; background: #fff; border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; cursor: pointer; }
+.irow:active { background: var(--bg); }
+.irow .no { flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; background: var(--bg); font-size: 12px; font-weight: 800; color: var(--sub); display: flex; align-items: center; justify-content: center; }
+.irow small { display: block; font-size: 12px; color: var(--sub); }
+.irow b { display: block; font-size: 14.5px; font-weight: 700; line-height: 1.45; }
+.irow .bd { margin-top: 6px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.lv { display: inline-block; min-width: 24px; text-align: center; font-size: 11px; font-weight: 800; border-radius: 4px; padding: 1px 6px; }
+.lv.h { background: var(--red); color: #fff; }
+.lv.m { background: var(--red-hl); color: var(--red); }
+.ih { font-size: 20px; font-weight: 800; line-height: 1.45; margin: 4px 0 12px; }
+.okline { background: var(--bg); border-left: 4px solid var(--ink); border-radius: 0 10px 10px 0; padding: 10px 14px; margin-bottom: 14px; }
+.okline small { display: block; font-size: 12px; color: var(--sub); font-weight: 700; }
+.okline b { font-size: 15px; }
+.box h2 small { font-size: 12px; margin-left: 4px; }
+.box.dim { background: var(--bg); border-color: var(--bg); }
+.seg.rate span.l { }
+.seg.rate input:checked + span.m { background: var(--red-hl); border-color: var(--red); color: var(--red); }
+.seg.rate input:checked + span.h { background: var(--red); border-color: var(--red); color: #fff; }
+.seg.rate input:checked + span.l { background: var(--ink); border-color: var(--ink); color: #fff; }
+.seg.rate label { min-width: 0; }
+.seg.rate span { padding: 12px 4px; font-size: 15px; }
+.rhelp { list-style: none; margin-top: 10px; font-size: 13px; line-height: 1.8; color: #444; }
+.rhelp b { display: inline-block; min-width: 54px; }
+.sug { border: 1.5px dashed var(--line); background: #fff; border-radius: 10px; padding: 8px 12px; font-size: 13.5px; font-weight: 600; cursor: pointer; text-align: left; }
+.sug:active { background: var(--bg); }
+#iFix { margin-top: 10px; }
+.nums .inp { font-size: 15px; padding: 11px 12px; text-align: left; font-weight: 600; }
+.ph { display: block; width: 100%; max-height: 360px; object-fit: contain; border-radius: 10px; background: var(--bg); }
+.phempty { border: 1.5px dashed var(--line); border-radius: 10px; padding: 26px 0; text-align: center; color: var(--mute); font-size: 13px; }
+.phload { width: 100%; border: 1.5px solid var(--line); background: var(--bg); border-radius: 10px; padding: 22px 0; font-weight: 700; color: var(--sub); cursor: pointer; }
+.phbtn { cursor: pointer; text-align: center; }
+
 .ft { padding: 16px 20px calc(16px + env(safe-area-inset-bottom)); font-size: 11px; color: var(--mute); text-align: center; }
 
 @media (max-width: 420px) { .grid { grid-template-columns: repeat(2, 1fr); } }
