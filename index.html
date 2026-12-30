@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko" data-ver="R1.0">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>매장 위험성평가</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#BD2832">
+<link rel="icon" type="image/png" sizes="192x192" href="img/icon-192.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="위험성평가">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="css/style.css?v=R1.0">
+<script src="js/config.js?v=R1.0"></script>
+<script src="https://www.gstatic.com/firebasejs/13.1.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.1.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore-compat.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="hd">
+    <img src="img/daiso_logo.png" alt="다이소">
+    <span class="bar"></span>
+    <span>매장 위험성평가</span>
+  </header>
+
+  <main class="cnt">
+    <h1>우리 매장<br><em>위험성평가</em></h1>
+    <p class="desc">시스템을 준비하고 있습니다. 아래 연결 확인이 모두 <b>정상</b>이면 첫 설정이 끝난 것입니다.</p>
+
+    <section class="checks" aria-live="polite">
+      <div class="chk" id="c1"><span class="st">확인 중</span><div><b>화면 연결</b><small>GitHub Pages에서 화면이 열리는지</small></div></div>
+      <div class="chk" id="c2"><span class="st">확인 중</span><div><b>Firebase 연결</b><small>로그인 서버에 연결되는지</small></div></div>
+      <div class="chk" id="c3"><span class="st">확인 중</span><div><b>보안 규칙</b><small>허락되지 않은 읽기가 막히는지</small></div></div>
+    </section>
+
+    <p class="help" id="help"></p>
+  </main>
+
+  <footer class="ft">아성다이소 안전보건팀 · <span id="ver"></span></footer>
+</div>
+<script src="js/app.js?v=R1.0"></script>
+</body>
+</html>
