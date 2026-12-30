@@ -1,4 +1,4 @@
-/* 매장 위험성평가 · R1.3
+/* 매장 위험성평가 · R1.4
  * - 첫 화면: 접속 구분 (점장은 다음 버전)
  * - 안전보건팀·파트장: 구글 로그인 (마스터 또는 관리자 명단에 있는 계정만)
  * - 안전보건팀: 매장정보 갱신 (매장담당현황 붙여넣기 → 비교 → 저장)
@@ -36,6 +36,9 @@
     homeMsg: function (m) { homeMsg = m; renderHome(); }
   };
   var Mgr = window.MgrApp ? window.MgrApp(RA) : null;
+  // QR로 들어온 근로자 (주소 ?j=회의번호)
+  var joinId = (location.search.match(/[?&]j=([a-z0-9]{10,40})/i) || [])[1] || '';
+  var Worker = joinId && window.WorkerApp ? window.WorkerApp(RA) : null;
 
   /* ---------------- 첫 화면 ---------------- */
   function renderHome() {
@@ -66,9 +69,10 @@
     });
   }
 
-  renderHome(); // 로그인 확인을 기다리지 않고 첫 화면을 먼저 보여줌
+  if (Worker) Worker.boot(joinId); else renderHome(); // 로그인 확인을 기다리지 않고 첫 화면을 먼저 보여줌
   auth.onAuthStateChanged(function (u) {
     busy(false);
+    if (Worker) { Worker.onAuth(u); return; }
     if (!u) { me = null; renderHome(); return; }
     if (u.isAnonymous) { me = null; if (Mgr) Mgr.resume(); else renderHome(); return; }
     var email = String(u.email || '').toLowerCase();
