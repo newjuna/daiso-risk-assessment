@@ -1,4 +1,4 @@
-/* 매장 위험성평가 · R1.1
+/* 매장 위험성평가 · R1.2
  * - 첫 화면: 접속 구분 (점장은 다음 버전)
  * - 안전보건팀·파트장: 구글 로그인 (마스터 또는 관리자 명단에 있는 계정만)
  * - 안전보건팀: 매장정보 갱신 (매장담당현황 붙여넣기 → 비교 → 저장)
@@ -28,6 +28,14 @@
   var auth = firebase.auth(), db = firebase.firestore();
   var TS = function () { return firebase.firestore.FieldValue.serverTimestamp(); };
   var me = null, homeMsg = '';
+  function rid() { var a = new Uint8Array(9); (window.crypto || window.msCrypto).getRandomValues(a); return Array.prototype.map.call(a, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
+  var RA = {
+    db: db, auth: auth, esc: esc, toast: toast, busy: busy, view: view,
+    home: function () { renderHome(); },
+    setHomeMsg: function (m) { homeMsg = m; },
+    homeMsg: function (m) { homeMsg = m; renderHome(); }
+  };
+  var Mgr = window.MgrApp ? window.MgrApp(RA) : null;
 
   /* ---------------- 첫 화면 ---------------- */
   function renderHome() {
@@ -36,10 +44,11 @@
       '<h1>우리 매장<br><em>위험성평가</em></h1>' +
       '<p class="desc">접속 구분을 고르세요.</p>' +
       '<div class="cards">' +
-      '<button class="card" type="button" disabled><b>점장</b><small>매장명과 매장코드로 접속 · 다음 버전에서 열립니다</small></button>' +
-      '<button class="card main" type="button" id="btnAdmin"><b>안전보건팀 · 파트장</b><small>등록된 구글 계정으로 로그인</small></button>' +
+      '<button class="card main" type="button" id="btnMgr"><b>점장</b><small>매장명과 매장코드로 접속</small></button>' +
+      '<button class="card" type="button" id="btnAdmin"><b>안전보건팀 · 파트장</b><small>등록된 구글 계정으로 로그인</small></button>' +
       '</div>' + (msg ? '<p class="help show">' + msg + '</p>' : '');
     $('#btnAdmin').onclick = loginGoogle;
+    $('#btnMgr').onclick = function () { if (Mgr) Mgr.start(); };
   }
   function loginGoogle() {
     var p = new firebase.auth.GoogleAuthProvider();
@@ -60,7 +69,8 @@
   renderHome(); // 로그인 확인을 기다리지 않고 첫 화면을 먼저 보여줌
   auth.onAuthStateChanged(function (u) {
     busy(false);
-    if (!u || u.isAnonymous) { me = null; renderHome(); return; }
+    if (!u) { me = null; renderHome(); return; }
+    if (u.isAnonymous) { me = null; if (Mgr) Mgr.resume(); else renderHome(); return; }
     var email = String(u.email || '').toLowerCase();
     if (MASTERS.indexOf(email) >= 0) { me = { email: email, role: 'safety', name: '마스터', master: true }; renderAdmin('stores'); return; }
     db.collection('admins').doc(email).get().then(function (d) {
@@ -127,6 +137,8 @@
     db.collection('stores').get().then(function (snap) {
       var old = {};
       snap.forEach(function (d) { old[d.id] = d.data(); });
+      // 점장 로그인 목록에 쓰는 무작위 번호 (매장코드와 무관 · 한 번 정하면 유지)
+      r.stores.forEach(function (s) { s.sid = (old[s.code] && old[s.code].sid) || rid(); });
       var d = StoreParse.diff(old, r.stores);
       pending = { r: r, d: d, oldCount: Object.keys(old).filter(function (k) { return old[k].active !== false; }).length };
       busy(false);
@@ -202,6 +214,11 @@
         return b.commit().then(function () { done += ch.length; busy(true, '저장하는 중 (' + n(done) + ' / ' + n(ops.length) + ')'); });
       });
     }, Promise.resolve()).then(function () {
+      // 점장 로그인 화면의 매장 검색 목록 (매장명·팀·무작위 번호만 · 매장코드 없음 · 점장 공석 매장 제외)
+      var listPub = p.r.stores.filter(function (s) { return !s.mgrVacant; }).map(function (s) { return { s: s.sid, n: s.name, t: s.team }; })
+        .sort(function (a, b) { return a.n.localeCompare(b.n, 'ko'); });
+      return db.collection('pub').doc('stores').set({ list: listPub, at: TS() });
+    }).then(function () {
       return up.set({
         at: TS(), by: me.email, total: p.r.total, inScope: p.r.stores.length,
         added: d.added.length, removed: d.removed.length, changed: d.changed.length,
