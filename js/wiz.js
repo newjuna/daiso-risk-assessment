@@ -8,7 +8,7 @@
 window.Wiz = (function () {
   'use strict';
   var LABEL = ['준비', '계획', '둘러보기', '의견', '위험', '고칠것', '알리기', '제출', '고친뒤'];
-  var st = null, cur = null, backFn = null, keyFn = null;
+  var st = null, cur = null, backFn = null, keyFn = null, leave = [];
 
   function byId(id) { return st ? st.querySelector('#' + id) : null; }
   function q(s) { return cur ? cur.querySelector(s) : null; }
@@ -30,8 +30,12 @@ window.Wiz = (function () {
     try { history.pushState({ ra: 1 }, ''); } catch (e) { }
     window.addEventListener('popstate', onPop);
   }
+  // 화면을 떠날 때 할 일 (실시간 듣기 끄기 등) · 다음 화면으로 넘어가면 한 번 실행되고 지워짐
+  function onLeave(fn) { leave.push(fn); }
+  function runLeave() { var l = leave; leave = []; l.forEach(function (f) { try { f(); } catch (e) { } }); }
   function close() {
     if (!st) return;
+    runLeave();
     window.removeEventListener('popstate', onPop);
     st.parentNode.removeChild(st);
     st = null; cur = null; backFn = null; keyFn = null;
@@ -52,6 +56,7 @@ window.Wiz = (function () {
     o = o || {};
     if (!st) open();
     closeCoach();
+    runLeave();
     var v = view(), p = document.createElement('div');
     p.className = 'wpage in' + (o.dir === 'back' ? ' back' : '') + (o.cele ? ' cele' : '');
     p.innerHTML = html;
@@ -168,7 +173,7 @@ window.Wiz = (function () {
   }
 
   return {
-    LABEL: LABEL, open: open, close: close, isOpen: function () { return !!st; },
+    LABEL: LABEL, open: open, close: close, isOpen: function () { return !!st; }, onLeave: onLeave,
     show: show, foot: foot, cele: cele, $: q, $$: qa,
     rect: rect, spot: spot, spotRect: spotRect, tip: tip, hideTip: hideTip, closeCoach: closeCoach,
     finger: finger, tap: tap, fingerHide: fingerHide, once: once
