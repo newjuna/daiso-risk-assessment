@@ -189,7 +189,8 @@ window.RateApp = function (C) {
       '<div class="who2"><span>담당 <b id="oV">' + esc(cur.owner) + '</b> · 완료 예정 <b id="dV">' + md(cur.due) + '</b></span><button type="button" class="link" id="wChg">바꾸기</button></div>' +
       '<div class="chgbox" id="chg" hidden><label>담당<input class="fld left" id="oIn" maxlength="20" value="' + esc(cur.owner) + '"></label>' +
       '<label>완료 예정일<input class="fld left" id="dIn" type="date" min="' + addDays(0) + '" value="' + cur.due + '"></label></div>' +
-      W.foot({ prev: '이전', next: '다음', dis: true }),
+      '<p class="fneed" id="fNeed"></p>' +
+      W.foot({ prev: '이전', next: '다음' }),
       C.opt(s, 5, { dir: dir, back: function () { if (i) fix(s, i - 1, 'back'); else C.home(s, 'back'); } }));
     if (!sugg.length) W.$('#fOwn').classList.add('sel');
     var pb = PH.box(W.$('#bBox'), {
@@ -202,10 +203,20 @@ window.RateApp = function (C) {
       var own = W.$('#fOwn').classList.contains('sel') ? W.$('#fTxt').value.trim() : '';
       return picked.concat(own ? [own] : []).join(', ');
     }
+    // 빠진 것 목록 (다음 버튼은 늘 눌리고, 빠진 게 있으면 무엇이 빠졌는지 알려 줌)
+    function need() {
+      var t = text(), m = [];
+      if (!cur.before) m.push(['bBox', '지금 모습 사진을 찍어 주세요']);
+      if (!t) m.push(['fch', '어떻게 고칠지 하나 이상 눌러 주세요']);
+      else if (KEEP_RE.test(t)) m.push(['fch', '"지금처럼 유지"는 고칠 방법이 아니에요']);
+      if (!cur.owner) m.push(['oIn', '담당을 적어 주세요']);
+      return m;
+    }
     function check() {
       var t = text(), e = W.$('#fErr'); if (!e) return;
       e.textContent = KEEP_RE.test(t) ? '"지금처럼 유지"는 고칠 방법이 아니에요. 실제로 바꿀 것을 적어 주세요.' : '';
-      W.$('#wNext').disabled = !(cur.before && t && !KEEP_RE.test(t) && cur.owner && cur.due);
+      var n = W.$('#fNeed'); if (n && n.textContent && !need().length) n.textContent = '';
+      W.$('#wNext').disabled = false;
     }
     function store(quiet) {
       var rec = { r: x.r, now: x.now || '', at: x.at || firebase.firestore.Timestamp.now(), fix: text().slice(0, 300) || x.fix || '', owner: cur.owner, due: cur.due, before: cur.before };
@@ -221,6 +232,13 @@ window.RateApp = function (C) {
     check();
     W.$('#wNext').onclick = function () {
       if (pb.busy()) { RA.toast('사진을 올리는 중이에요. 잠시만 기다려 주세요.'); return; }
+      var m = need();
+      if (m.length) {
+        W.$('#fNeed').innerHTML = m.map(function (x) { return '· ' + x[1]; }).join('<br>');
+        if (m[0][0] === 'oIn') W.$('#chg').hidden = false;
+        var el = W.$('#' + m[0][0]); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.remove('blink'); void el.offsetWidth; el.classList.add('blink'); }
+        return;
+      }
       RA.busy(true, '저장하는 중');
       store(true).then(function () { RA.busy(false); if (i + 1 < a.length) fix(s, i + 1); else finish5(s); }, function (e) { RA.busy(false); RA.toast(err(e)); });
     };
