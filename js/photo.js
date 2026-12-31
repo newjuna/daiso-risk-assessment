@@ -69,6 +69,11 @@ window.RAPhoto = (function () {
     return call({ op: 'upload', code: code, evalId: code + '-first', kind: 'step', step: step, data: data.split(',')[1] })
       .then(function (r) { cache[r.fileId] = data; return r.fileId; });
   }
+  // 항목 사진 (kind: before 조치 전 · after 조치 후) · no: 평가표 번호, place: 작업·장소
+  function upItem(code, itemId, kind, no, place, data) {
+    return call({ op: 'upload', code: code, evalId: code + '-first', itemId: itemId, kind: kind, no: no, place: place, data: data.split(',')[1] })
+      .then(function (r) { cache[r.fileId] = data; return r.fileId; });
+  }
   function get(code, id) {
     if (cache[id]) return Promise.resolve(cache[id]);
     return call({ op: 'get', code: code, fileId: id }).then(function (d) { cache[id] = 'data:' + (d.type || 'image/jpeg') + ';base64,' + d.data; return cache[id]; });
@@ -90,7 +95,7 @@ window.RAPhoto = (function () {
           return '<div class="pth">' + (cache[id] ? '<img src="' + cache[id] + '" alt="">' : '<span>사진 ' + (i + 1) + '<br><small>불러오는 중</small></span>') +
             '<button type="button" class="px" data-x="' + i + '" aria-label="사진 지우기">✕</button></div>';
         }).join('') +
-        (ids.length < max ? '<label class="padd' + (working ? ' busy' : '') + '"><span>' + (working ? '올리는 중…' : ids.length ? '＋<br>한 장 더' : '📷<br>사진 찍기') + '</span>' +
+        (ids.length < max ? '<label class="padd' + (working ? ' busy' : '') + (o.wide ? ' wide' : '') + '"><span>' + (working ? '올리는 중…' : ids.length ? '＋<br>한 장 더' : (o.label || '📷<br>사진 찍기')) + '</span>' +
           '<input type="file" accept="image/*" hidden' + (working ? ' disabled' : '') + '></label>' : '') +
         '</div>' + (msg ? '<p class="pmsg">' + msg + '</p>' : '');
       var inp = el.querySelector('input[type=file]');
@@ -101,7 +106,7 @@ window.RAPhoto = (function () {
       working = true; msg = '사진을 줄이는 중이에요…'; draw();
       shrink(f).then(function (data) {
         msg = '올리는 중이에요. 잠시만 기다려 주세요.'; draw();
-        return upStep(o.code, o.step, data);
+        return o.upload ? o.upload(data) : upStep(o.code, o.step, data);
       }).then(function (id) {
         var next = ids.concat([id]);
         return Promise.resolve(o.onChange ? o.onChange(next) : null).then(function () { ids = next; msg = '저장했어요.'; }, function (e) { trash(o.code, [id]); throw e; });
@@ -127,5 +132,5 @@ window.RAPhoto = (function () {
     return { busy: function () { return working; }, ids: function () { return ids.slice(); } };
   }
 
-  return { shrink: shrink, upStep: upStep, get: get, trash: trash, box: box, call: call };
+  return { shrink: shrink, upStep: upStep, upItem: upItem, get: get, trash: trash, box: box, call: call };
 })();
