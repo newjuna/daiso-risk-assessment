@@ -390,4 +390,14 @@ body.staged { overflow: hidden; }
 .stage .padd.busy { cursor: default; color: var(--mute); }
 .stage .pmsg { margin-top: 8px; font-size: 13px; color: var(--sub); }
 
+/* ---------- R2.1 QR · 둘러보기 · 의견 ---------- */
+.stage .qrbig { width: min(260px, 70vw); margin: 10px auto 6px; border: 2px solid var(--ink); border-radius: 16px; padding: 8px; background: #fff; flex-shrink: 0; }
+.stage .qrbig.sm { width: min(210px, 58vw); }
+.stage .qrbig svg { display: block; width: 100%; height: auto; }
+.stage .live { text-align: center; font-size: 16px; color: var(--sub); margin-top: 4px; }
+.stage .live b { color: var(--red); font-size: 26px; }
+.stage .names { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 6px; min-height: 28px; }
+.stage .names span { background: var(--ink); color: #fff; border-radius: 14px; padding: 4px 12px; font-size: 13px; font-weight: 700; animation: wpop .4s; }
+.stage .next b.quote { font-size: 19px; line-height: 1.5; }
+
 @media (max-width: 420px) { .grid { grid-template-columns: repeat(2, 1fr); } }
