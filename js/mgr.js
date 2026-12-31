@@ -9,7 +9,7 @@ window.MgrApp = function (RA) {
   var CFG = window.APP_CONFIG || {};
   var TS = function () { return firebase.firestore.FieldValue.serverTimestamp(); };
   var COMMON = 19;
-  var READY = 2; // 지금 열려 있는 단계 수 (준비 · 계획)
+  var READY = 4; // 지금 열려 있는 단계 수 (준비 · 계획 · 둘러보기 · 의견)
   var STEP_NAME = ['우리 매장 정보', '계획 세우기', '근로자와 현장 둘러보기', '의견 모으기', '위험 정하기', '고칠 방법 정하기', '결과 알리기', '최종 제출', '고친 뒤 사진'];
   // 보유 설비 (표준 위험요인 목록 v0.3 · 항목 하나당 위험요인 1개 추가)
   var EQUIP = [['lcar', '🛒', 'L카'], ['roll', '📦', '롤테이너'], ['handcar', '🛻', '핸드카(대차)'], ['lift', '⬆️', '화물 리프트'], ['aerial', '🏗️', '고소작업대'],
@@ -22,6 +22,7 @@ window.MgrApp = function (RA) {
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvt = e; });
 
   function sesRef() { return db.collection('sessions').doc(auth.currentUser.uid); }
+  function saveErr(e) { var c = (e && e.code) || e; return c === 'permission-denied' ? '저장 권한이 없어요. 안전보건팀에 알려 주세요. (보안 규칙 확인 필요)' : '저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요. (' + c + ')'; }
 
   /* ---------- 날짜 ---------- */
   function pad(x) { return ('0' + x).slice(-2); }
@@ -51,9 +52,10 @@ window.MgrApp = function (RA) {
   }
 
   /* ---------- 진행 상태 ---------- */
-  function planOf(s) { return (s._eval && s._eval.steps && s._eval.steps.plan) || {}; }
+  function stepOf(s, k) { return (s._eval && s._eval.steps && s._eval.steps[k]) || {}; }
+  function planOf(s) { return stepOf(s, 'plan'); }
   function prog(s) {
-    var p = planOf(s), done = [!!s._site, !!p.done, false, false, false, false, false, false, false];
+    var p = planOf(s), done = [!!s._site, !!p.done, !!stepOf(s, 'patrol').done, !!stepOf(s, 'pre').done, false, false, false, false, false];
     var next = done.indexOf(false); if (next < 0) next = done.length;
     return { done: done, next: next };
   }
@@ -304,6 +306,8 @@ window.MgrApp = function (RA) {
           if (plan.notice !== 'done') tags = '<span class="tag r">근로자 안내 아직</span>';
           else if (!(plan.photos || []).length) tags = '<span class="tag r">안내 사진 필요</span>';
         }
+        if (i === 2 && d && !(stepOf(s, 'patrol').photos || []).length) tags = '<span class="tag r">함께한 사진 필요</span>';
+        if (i === 3 && d && !(stepOf(s, 'pre').photos || []).length) tags = '<span class="tag r">회의 사진 필요</span>';
         var cls = d ? 'd' : i === n ? 'n' : '';
         return '<button class="srow ' + cls + (open ? '' : ' off') + '" type="button" data-s="' + i + '"' + (open && (d || i === n) ? '' : ' disabled') + '>' +
           '<i>' + (d ? '✓' : i ? i : '준') + '</i><span><b>' + name + '</b>' + tags + '</span>' +
@@ -323,6 +327,8 @@ window.MgrApp = function (RA) {
   function goStep(s, i) {
     if (i === 0) { PS = prepState(s); prep1(s); return; }
     if (i === 1) { plan1(s); return; }
+    if (i === 2) { Tour.start2(s); return; }
+    if (i === 3) { Tour.start3(s); return; }
   }
 
   /* ---------- 준비 · 우리 매장 정보 (sites/{매장코드}) ---------- */
@@ -416,7 +422,7 @@ window.MgrApp = function (RA) {
     RA.busy(true, '저장하는 중');
     ref.set(data).then(function () { return ref.get(); }).then(function (d) {
       s._site = d.data(); RA.busy(false); prepDone(s);
-    }).catch(function (e) { RA.busy(false); RA.toast('저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요. (' + (e.code || e) + ')'); });
+    }).catch(function (e) { RA.busy(false); RA.toast(saveErr(e)); });
   }
   function prepDone(s) {
     var add = PS.equip.length + PS.work.length + (PS.floors === 'multi' ? 1 : 0), again = prog(s).done[1];
@@ -557,13 +563,18 @@ window.MgrApp = function (RA) {
     };
   }
   // 계획 저장 (평가 문서가 없으면 새로 만듦) · quiet = 사진 저장처럼 화면을 가리지 않음
-  function savePlan(s, patch, quiet) {
-    var ref = db.collection('evals').doc(s.code + '-first'), uid = auth.currentUser.uid, w;
+  function savePlan(s, patch, quiet) { return saveStep(s, 'plan', patch, quiet); }
+  function saveStep(s, key, patch, quiet) { var st = {}; st[key] = patch; return saveDoc(s, { steps: st }, quiet); }
+  // 평가 문서 저장 (없으면 새로 만듦) · patch 예: { steps: { patrol: {...} } } · { custom: [...] }
+  function saveDoc(s, patch, quiet) {
+    var ref = db.collection('evals').doc(s.code + '-first'), uid = auth.currentUser.uid, w, data;
     if (!quiet) RA.busy(true, '저장하는 중');
-    if (!s._eval) w = ref.set({ code: s.code, kind: 'first', status: 'draft', by: String(s.mgr || '점장').slice(0, 20), uid: uid, items: {}, steps: { plan: patch }, createdAt: TS(), updatedAt: TS() });
-    else w = ref.set({ uid: uid, updatedAt: TS(), steps: { plan: patch } }, { merge: true });
+    data = { uid: uid, updatedAt: TS(), equip: siteKeys(s._site) };
+    Object.keys(patch).forEach(function (k) { data[k] = patch[k]; });
+    if (!s._eval) { data.code = s.code; data.kind = 'first'; data.status = 'draft'; data.by = String(s.mgr || '점장').slice(0, 20); data.items = {}; data.createdAt = TS(); w = ref.set(data); }
+    else w = ref.set(data, { merge: true });
     return w.then(function () { return ref.get(); }).then(function (d) { s._eval = d.data(); RA.busy(false); })
-      .catch(function (e) { RA.busy(false); RA.toast('저장하지 못했어요. 인터넷 연결을 확인해 주세요. (' + (e.code || e) + ')'); throw e; });
+      .catch(function (e) { RA.busy(false); RA.toast(saveErr(e)); throw e; });
   }
   function planDone(s) {
     var plan = planOf(s), msg;
@@ -572,11 +583,15 @@ window.MgrApp = function (RA) {
     else msg = '이제 위험성평가를 하기 전에,<br><b>근로자와 함께 현장을 둘러볼</b> 차례예요.';
     W.cele(opt(s, 2, {
       title: '계획을 세웠어요!', msg: msg,
-      kick: '다음 · 2단계 (다음 업데이트에서 열려요)', next: '근로자와 현장 둘러보기',
-      list: ['근무 중인 근로자를 모아 주세요', 'QR을 띄우면 휴대폰으로 참여 기록을 남겨요', '점검표를 보면서 매장을 한 바퀴 돌아요'],
-      btn: '매장 홈으로', go: function () { home(s); }, back: function () { home(s, 'back'); }
+      kick: '다음 · 2단계', next: '근로자와 현장 둘러보기',
+      list: ['근무 중인 근로자를 모아 주세요', 'QR을 띄우면 휴대폰으로 참여 기록을 남겨요', '구역을 하나씩 같이 둘러봐요'],
+      btn: '둘러보기 시작', go: function () { Tour.start2(s); },
+      btn2: '나중에 할게요', go2: function () { home(s); }, back: function () { home(s, 'back'); }
     }));
   }
+
+  function siteKeys(site) { return ((site && site.equip) || []).concat((site && site.work) || []).concat(site && site.floors === 'multi' ? ['multi'] : []).slice(0, 30); }
+  var Tour = window.TourApp({ W: W, PH: PH, RA: RA, db: db, esc: esc, TS: TS, kick: kick, opt: opt, home: home, planOf: planOf, saveStep: saveStep, saveDoc: saveDoc });
 
   return { start: start, resume: resume };
 };
