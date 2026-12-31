@@ -14,7 +14,7 @@ window.EvalApp = function (RA) {
   var TS = function () { return firebase.firestore.FieldValue.serverTimestamp(); };
   var ITEMS = window.RA_ITEMS || [];
   var GS = (window.APP_CONFIG && window.APP_CONFIG.APPS_SCRIPT_URL) || '';
-  var DUE = { '상': 7, '중': 30 };
+  var DUE = { '상': 14, '중': 30 };
   var KEEP_RE = /현\s*상태\s*유지|현행\s*유지|현상\s*유지/;
   var photoCache = {};
 
@@ -241,7 +241,7 @@ window.EvalApp = function (RA) {
       (it.ok ? '<button class="link" type="button" id="iCopy">OK 내용 그대로 넣기</button>' : '') + '</section>' +
       '<section class="box"><h2>위험성</h2>' +
       seg('iR', [['하', '하', 'l'], ['중', '중', 'm'], ['상', '상', 'h'], ['na', '해당 없음', '']], old.r || '') +
-      '<ul class="rhelp"><li><b>하</b> OK 내용이 모두 되어 있다 → 현행 유지</li><li><b>중</b> 일부만 되어 있다 → 30일 안에 개선</li><li><b>상</b> 안 되어 있고 크게 다칠 수 있다 → 바로 작업을 멈추고 7일 안에 개선</li><li><b>해당 없음</b> 우리 매장에는 이 작업·설비가 없다</li></ul>' +
+      '<ul class="rhelp"><li><b>하</b> OK 내용이 모두 되어 있다 → 현행 유지</li><li><b>중</b> 일부만 되어 있다 → 30일 안에 개선</li><li><b>상</b> 안 되어 있고 크게 다칠 수 있다 → 바로 작업을 멈추고 14일 안에 개선</li><li><b>해당 없음</b> 우리 매장에는 이 작업·설비가 없다</li></ul>' +
       '<p class="muted">판단이 애매하면 높은 등급으로 정합니다.</p></section>' +
       '<div id="iAct"' + (old.r === '상' || old.r === '중' ? '' : ' hidden') + '>' +
       '<section class="box"><h2>조치 전 사진 <small class="red">필수</small></h2><div id="phB"></div></section>' +
