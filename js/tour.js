@@ -8,7 +8,7 @@ window.TourApp = function (C) {
   'use strict';
   var W = C.W, PH = C.PH, RA = C.RA, db = C.db, esc = C.esc, TS = C.TS, kick = C.kick;
   var HOURS = 3;
-  var STEP_TITLE = { patrol: '현장 둘러보기', pre: '사전회의 (의견 모으기)' };
+  var STEP_TITLE = { patrol: '현장 둘러보기', pre: '사전회의 (의견 모으기)', decide: '위험성 결정 회의', check: '감소대책 이행 확인', share: '결과 공유' };
   // 둘러볼 구역 · 마지막 칸: 이 설비·작업이 있는 매장만 (없으면 모든 매장)
   var AREAS = [
     ['entry', '출입구 · 매장 바닥', '비 오는 날 미끄럽지 않은지, 통로에 박스가 쌓여 있지 않은지', null],
@@ -268,23 +268,27 @@ window.TourApp = function (C) {
   }
 
   function attend(s, dir) {
+    attendStep(s, 'pre', { n: 3, kick: '3단계 · 의견 모으기', title: '오늘 이야기를<br>함께한 분을 눌러 주세요', dir: dir, back: function () { pre(s, 'back'); }, next: function () { photo3(s); } });
+  }
+  // 함께한 사람 확인 (모든 참여 단계 공통) · o: n(단계 번호), kick, title, dir, back, next
+  function attendStep(s, step, o) {
     var ppl = T.people;
-    W.show(kick('3단계 · 의견 모으기') + '<h2>오늘 이야기를<br>함께한 분을 눌러 주세요</h2>' +
+    W.show(kick(o.kick) + '<h2>' + o.title + '</h2>' +
       '<p class="d">QR을 찍은 분은 미리 눌러 뒀어요.<br><b>실제로 함께한 분만</b> 남겨 주세요.</p>' +
-      (ppl.length ? '<div class="choice many">' + ppl.map(function (p, i) { return '<button type="button" data-i="' + i + '"' + (p.att && p.att.pre ? ' class="sel"' : '') + '>' + esc(p.name) + '</button>'; }).join('') + '</div>'
-        : '<div class="wwarn">아직 참여 등록한 근로자가 없어요. 이전으로 가서 QR을 찍게 해 주세요.</div>') +
-      W.foot({ prev: '이전', next: '맞아요', dis: !ppl.some(function (p) { return p.att && p.att.pre; }) }),
-      C.opt(s, 3, { dir: dir, back: function () { pre(s, 'back'); } }));
+      (ppl.length ? '<div class="choice many">' + ppl.map(function (p, i) { return '<button type="button" data-i="' + i + '"' + (p.att && p.att[step] ? ' class="sel"' : '') + '>' + esc(p.name) + '</button>'; }).join('') + '</div>'
+        : '<div class="wwarn">아직 참여 등록한 근로자가 없어요. 2단계 둘러보기에서 QR을 찍게 해 주세요.</div>') +
+      W.foot({ prev: '이전', next: '맞아요', dis: !ppl.some(function (p) { return p.att && p.att[step]; }) }),
+      C.opt(s, o.n, { dir: o.dir, back: o.back }));
     W.$$('.choice.many button').forEach(function (b) {
       b.onclick = function () {
         var p = ppl[+b.getAttribute('data-i')], v = !b.classList.contains('sel'), u = {};
-        u['att.pre'] = v;
+        u['att.' + step] = v;
         b.classList.toggle('sel', v);
-        evRef(s).collection('people').doc(p.id).update(u).then(function () { p.att = p.att || {}; p.att.pre = v; }, function (e) { b.classList.toggle('sel', !v); RA.toast(err(e)); })
-          .then(function () { W.$('#wNext').disabled = !ppl.some(function (q) { return q.att && q.att.pre; }); });
+        evRef(s).collection('people').doc(p.id).update(u).then(function () { p.att = p.att || {}; p.att[step] = v; }, function (e) { b.classList.toggle('sel', !v); RA.toast(err(e)); })
+          .then(function () { W.$('#wNext').disabled = !ppl.some(function (q) { return q.att && q.att[step]; }); });
       };
     });
-    W.$('#wNext').onclick = function () { photo3(s); };
+    W.$('#wNext').onclick = o.next;
   }
   function photo3(s, dir) {
     var st = stepOf(s, 'pre'), pb;
@@ -306,10 +310,16 @@ window.TourApp = function (C) {
     W.cele(C.opt(s, 4, {
       title: '의견을 모았어요!',
       msg: (all ? '찾은 위험과 의견 <b>' + all + '개</b>를 정리했어요.<br>' : '') + (added ? '평가표에 <b>' + added + '개</b>를 새로 넣었어요.<br>' : '') + '이제 <b>항목마다 위험한 정도</b>를 정해요.',
-      kick: '다음 · 4단계 (다음 업데이트에서 열려요)', next: '위험 정하기', list: ['항목을 하나씩 보면서', '"이렇게 하고 있나요?"에 답하면 돼요', '근로자와 같이 정해 주세요'],
-      btn: '매장 홈으로', go: function () { C.home(s); }, back: function () { C.home(s, 'back'); }
+      kick: '다음 · 4단계', next: '위험 정하기', list: ['항목을 하나씩 보면서', '"이렇게 하고 있나요?"에 답하면 돼요', '근로자와 같이 정해 주세요'],
+      btn: '위험 정하기', go: function () { C.next4(s); },
+      btn2: '나중에 할게요', go2: function () { C.home(s); }, back: function () { C.home(s, 'back'); }
     }));
   }
 
-  return { start2: start2, start3: start3, areas: areas };
+  return {
+    start2: start2, start3: start3, areas: areas,
+    // 4단계 이후에서 같이 씀
+    load: load, meet: meet, live: live, closeMeet: closeMeet, qrSvg: qrSvg, joinUrl: joinUrl, names: names, attendStep: attendStep,
+    people: function () { return T ? T.people : []; }
+  };
 };
