@@ -9,7 +9,7 @@ window.MgrApp = function (RA) {
   var CFG = window.APP_CONFIG || {};
   var TS = function () { return firebase.firestore.FieldValue.serverTimestamp(); };
   var COMMON = 19;
-  var READY = 4; // 지금 열려 있는 단계 수 (준비 · 계획 · 둘러보기 · 의견)
+  var READY = 6; // 지금 열려 있는 단계 수 (준비 · 계획 · 둘러보기 · 의견 · 위험 · 고칠 방법)
   var STEP_NAME = ['우리 매장 정보', '계획 세우기', '근로자와 현장 둘러보기', '의견 모으기', '위험 정하기', '고칠 방법 정하기', '결과 알리기', '최종 제출', '고친 뒤 사진'];
   // 보유 설비 (표준 위험요인 목록 v0.3 · 항목 하나당 위험요인 1개 추가)
   var EQUIP = [['lcar', '🛒', 'L카'], ['roll', '📦', '롤테이너'], ['handcar', '🛻', '핸드카(대차)'], ['lift', '⬆️', '화물 리프트'], ['aerial', '🏗️', '고소작업대'],
@@ -55,7 +55,8 @@ window.MgrApp = function (RA) {
   function stepOf(s, k) { return (s._eval && s._eval.steps && s._eval.steps[k]) || {}; }
   function planOf(s) { return stepOf(s, 'plan'); }
   function prog(s) {
-    var p = planOf(s), done = [!!s._site, !!p.done, !!stepOf(s, 'patrol').done, !!stepOf(s, 'pre').done, false, false, false, false, false];
+    var p = planOf(s), done = [!!s._site, !!p.done, !!stepOf(s, 'patrol').done, !!stepOf(s, 'pre').done,
+      !!stepOf(s, 'decide').done && Rate.rated(s), !!stepOf(s, 'fix').done && Rate.fixOk(s), false, false, false];
     var next = done.indexOf(false); if (next < 0) next = done.length;
     return { done: done, next: next };
   }
@@ -308,6 +309,9 @@ window.MgrApp = function (RA) {
         }
         if (i === 2 && d && !(stepOf(s, 'patrol').photos || []).length) tags = '<span class="tag r">함께한 사진 필요</span>';
         if (i === 3 && d && !(stepOf(s, 'pre').photos || []).length) tags = '<span class="tag r">회의 사진 필요</span>';
+        if (i === 4 && d && !(stepOf(s, 'decide').photos || []).length) tags = '<span class="tag r">회의 사진 필요</span>';
+        if (i === 4 && !d && stepOf(s, 'decide').done) tags = '<span class="tag r">안 정한 항목 있음</span>';
+        if (i === 5 && !d && stepOf(s, 'fix').done) tags = '<span class="tag r">새로 고칠 것 있음</span>';
         var cls = d ? 'd' : i === n ? 'n' : '';
         return '<button class="srow ' + cls + (open ? '' : ' off') + '" type="button" data-s="' + i + '"' + (open && (d || i === n) ? '' : ' disabled') + '>' +
           '<i>' + (d ? '✓' : i ? i : '준') + '</i><span><b>' + name + '</b>' + tags + '</span>' +
@@ -329,6 +333,8 @@ window.MgrApp = function (RA) {
     if (i === 1) { plan1(s); return; }
     if (i === 2) { Tour.start2(s); return; }
     if (i === 3) { Tour.start3(s); return; }
+    if (i === 4) { Rate.start4(s); return; }
+    if (i === 5) { Rate.start5(s); return; }
   }
 
   /* ---------- 준비 · 우리 매장 정보 (sites/{매장코드}) ---------- */
@@ -591,7 +597,8 @@ window.MgrApp = function (RA) {
   }
 
   function siteKeys(site) { return ((site && site.equip) || []).concat((site && site.work) || []).concat(site && site.floors === 'multi' ? ['multi'] : []).slice(0, 30); }
-  var Tour = window.TourApp({ W: W, PH: PH, RA: RA, db: db, esc: esc, TS: TS, kick: kick, opt: opt, home: home, planOf: planOf, saveStep: saveStep, saveDoc: saveDoc });
+  var Tour = window.TourApp({ W: W, PH: PH, RA: RA, db: db, esc: esc, TS: TS, kick: kick, opt: opt, home: home, planOf: planOf, saveStep: saveStep, saveDoc: saveDoc, next4: function (s) { Rate.start4(s); } });
+  var Rate = window.RateApp({ W: W, PH: PH, RA: RA, db: db, esc: esc, TS: TS, kick: kick, opt: opt, home: home, saveStep: saveStep, saveDoc: saveDoc, Tour: Tour });
 
   return { start: start, resume: resume };
 };
